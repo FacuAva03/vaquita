@@ -1,0 +1,23 @@
+rules_version = '2';
+
+// El id del grupo (24 caracteres al azar) funciona como llave: quien tiene el enlace puede ver y editar.
+// Nadie puede listar los grupos ni borrarlos.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /grupos/{id} {
+      function valido() {
+        let d = request.resource.data;
+        return id.matches('^[A-Za-z0-9]{24}$')
+          && d.keys().hasOnly(['nombre', 'emoji', 'moneda', 'creado', 'miembros', 'gastos'])
+          && d.keys().hasAll(['nombre', 'moneda', 'miembros', 'gastos'])
+          && d.nombre is string && d.nombre.size() <= 50
+          && d.moneda is string && d.moneda.size() == 3
+          && d.miembros is map && d.miembros.size() <= 60
+          && d.gastos is map && d.gastos.size() <= 3000;
+      }
+      allow get: if request.auth != null;
+      allow create, update: if request.auth != null && valido();
+      allow list, delete: if false;
+    }
+  }
+}
